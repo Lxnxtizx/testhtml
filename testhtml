@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ค้นหาผีเสื้อในใจคุณ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Sarabun:wght@400;700&display=swap');
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+            background-color: #F3EFE9;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        .card {
+            background-color: #FFFFFF;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            padding: 2.5rem;
+            text-align: center;
+            width: 100%;
+        }
+        .quiz-card {
+            background-color: #FFFFFF;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            padding: 2.5rem;
+            width: 100%;
+        }
+        .button {
+            padding: 0.75rem 2rem;
+            border-radius: 9999px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .primary-button {
+            background-color: #6C5B7B;
+            color: white;
+            border: 2px solid #6C5B7B;
+        }
+        .primary-button:hover {
+            background-color: #554860;
+        }
+        .option-button {
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            background-color: #F8F5F2;
+            color: #4A4A4A;
+            border: 2px solid #EAE5DF;
+            text-align: left;
+            margin-bottom: 0.75rem;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+        .option-button:hover, .option-button.selected {
+            background-color: #6C5B7B;
+            color: white;
+            border-color: #6C5B7B;
+        }
+    </style>
+</head>
+<body class="bg-[#F3EFE9]">
+
+    <div id="start-page" class="container">
+        <div class="card max-w-lg mx-auto">
+            <h1 class="text-4xl font-extrabold text-[#4A4A4A] mb-4">ค้นหาผีเสื้อในใจคุณ</h1>
+            <p class="text-lg text-[#666666] mb-8">แล้วรู้จักตัวเองให้มากขึ้น 🦋</p>
+            <button id="start-button" class="button primary-button text-lg">เริ่มทำแบบทดสอบ</button>
+        </div>
+    </div>
+
+    <div id="quiz-page" class="container hidden">
+        <div class="quiz-card max-w-2xl mx-auto">
+            <p class="text-right text-gray-500 mb-4">คำถามที่ <span id="current-question">1</span>/20</p>
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="bg-[#6C5B7B] h-2.5 rounded-full" style="width: 0%;"></div>
+            </div>
+            <h2 id="question-text" class="text-2xl font-bold text-[#4A4A4A] mb-6">คำถามจะแสดงที่นี่</h2>
+            <div id="options-container" class="space-y-3">
+                <!-- Options will be injected here by JavaScript -->
+            </div>
+            <button id="next-button" class="button primary-button text-lg w-full mt-6 hidden">ต่อไป</button>
+        </div>
+    </div>
+
+    <div id="result-page" class="container hidden">
+        <div class="card max-w-lg mx-auto">
+            <h2 class="text-3xl font-bold text-[#4A4A4A] mb-4">ผีเสื้อในใจของคุณคือ...</h2>
+            <img id="result-butterfly-img" src="" alt="Butterfly" class="mx-auto rounded-xl shadow-lg mb-6 w-48 h-48 object-cover">
+            <h3 id="result-title" class="text-3xl font-extrabold text-[#6C5B7B] mb-2"></h3>
+            <p id="result-description" class="text-lg text-[#4A4A4A] mb-8"></p>
+
+            <div class="text-left w-full mt-8">
+                <div class="mb-6">
+                    <h4 class="text-xl font-bold text-[#6C5B7B] mb-2">จุดเด่น</h4>
+                    <ul id="result-pros" class="list-disc list-inside text-gray-700"></ul>
+                </div>
+                <div class="mb-6">
+                    <h4 class="text-xl font-bold text-[#6C5B7B] mb-2">จุดที่ควรระวัง</h4>
+                    <ul id="result-cons" class="list-disc list-inside text-gray-700"></ul>
+                </div>
+                <div>
+                    <h4 class="text-xl font-bold text-[#6C5B7B] mb-2">คำแนะนำชีวิต</h4>
+                    <p id="result-advice" class="text-gray-700"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Function to handle image loading fallback
+            const handleImageError = (img) => {
+                img.onerror = null; // Prevent infinite loop
+                img.src = 'https://placehold.co/200x200/6C5B7B/ffffff?text=🦋';
+                img.alt = 'Placeholder Butterfly';
+            };
+
+            const startPage = document.getElementById('start-page');
+            const quizPage = document.getElementById('quiz-page');
+            const resultPage = document.getElementById('result-page');
+            const startButton = document.getElementById('start-button');
+            const nextButton = document.getElementById('next-button');
+
+            const currentQuestionSpan = document.getElementById('current-question');
+            const progressBar = document.getElementById('progress-bar');
+            const questionText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+
+            let currentQuestionIndex = 0;
+            let score = 0;
+            let selectedOption = null;
+
+            const questions = [
+                {
+                    question: "เวลามีปัญหา คุณแก้ด้วยเหตุผลหรืออารมณ์?",
+                    options: [
+                        { text: "ใช้เหตุผลเป็นหลัก วิเคราะห์สถานการณ์อย่างรอบคอบ", value: 5 },
+                        { text: "ผสมผสานกันไป บางทีก็ใช้เหตุผล บางทีก็ใช้อารมณ์", value: 3 },
+                        { text: "ใช้ความรู้สึกเป็นหลัก เชื่อในสัญชาตญาณ", value: 1 },
+                        { text: "หาคนปรึกษาและทำตามคำแนะนำ", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณชอบอยู่ท่ามกลางผู้คนหรืออยู่เงียบๆ คนเดียว?",
+                    options: [
+                        { text: "ชอบอยู่คนเดียว คิดทบทวนสิ่งต่างๆ", value: 1 },
+                        { text: "ชอบพบปะผู้คนใหม่ๆ และเข้าสังคม", value: 5 },
+                        { text: "อยู่ได้ทั้งสองแบบแล้วแต่สถานการณ์", value: 3 },
+                        { text: "ชอบอยู่กับกลุ่มเพื่อนสนิทเท่านั้น", value: 2 }
+                    ]
+                },
+                {
+                    question: "เวลามีความสุข คุณแสดงออกยังไง?",
+                    options: [
+                        { text: "แสดงออกอย่างชัดเจน หัวเราะเสียงดัง", value: 5 },
+                        { text: "ยิ้มเล็กน้อยและรู้สึกดีกับตัวเอง", value: 2 },
+                        { text: "เก็บไว้ในใจ รู้สึกสงบและมีความสุข", value: 1 },
+                        { text: "แบ่งปันความสุขให้คนรอบข้าง", value: 4 }
+                    ]
+                },
+                {
+                    question: "คุณวางแผนอนาคตอย่างรอบคอบหรือปล่อยให้เป็นไปตามธรรมชาติ?",
+                    options: [
+                        { text: "วางแผนทุกอย่างอย่างละเอียด", value: 5 },
+                        { text: "มีเป้าหมายแต่ก็พร้อมปรับเปลี่ยน", value: 3 },
+                        { text: "ใช้ชีวิตไปวันๆ ตามโอกาสที่เข้ามา", value: 1 },
+                        { text: "ให้คนอื่นช่วยวางแผนให้", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณทำตามความฝันหรือทำตามความเป็นจริง?",
+                    options: [
+                        { text: "ทำตามความฝันแม้จะดูเป็นไปได้ยาก", value: 4 },
+                        { text: "ทำตามความจริงที่จับต้องได้", value: 2 },
+                        { text: "พยายามหาจุดสมดุลระหว่างสองสิ่ง", value: 5 },
+                        { text: "ไม่ค่อยมีเวลาคิดถึงความฝัน", value: 1 }
+                    ]
+                },
+                {
+                    question: "คุณกล้าที่จะเสี่ยงหรือไม่?",
+                    options: [
+                        { text: "กล้าเสี่ยงเพื่อโอกาสที่ใหญ่กว่า", value: 5 },
+                        { text: "ระมัดระวังและคำนวณความเสี่ยงอย่างดี", value: 3 },
+                        { text: "ไม่ชอบเสี่ยงเลย", value: 1 },
+                        { text: "จะเสี่ยงเฉพาะเมื่อมีคนอื่นร่วมด้วย", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณจัดการกับความเครียดอย่างไร?",
+                    options: [
+                        { text: "หากิจกรรมที่ชอบทำ เช่น ดูหนัง ฟังเพลง", value: 3 },
+                        { text: "ระบายความในใจกับเพื่อนสนิท", value: 4 },
+                        { text: "หาวิธีแก้ปัญหาต้นตอของความเครียด", value: 5 },
+                        { text: "เก็บไว้คนเดียวและพยายามปล่อยวาง", value: 1 }
+                    ]
+                },
+                {
+                    question: "คุณคิดว่าตัวเองเป็นคนมองโลกในแง่ดีหรือแง่ร้าย?",
+                    options: [
+                        { text: "มองโลกในแง่ดีเสมอ", value: 5 },
+                        { text: "มองโลกตามความเป็นจริง ทั้งดีและร้าย", value: 3 },
+                        { text: "มองโลกในแง่ร้ายไว้ก่อนเพื่อเตรียมใจ", value: 1 },
+                        { text: "แล้วแต่วัน บางวันก็ดีบางวันก็ร้าย", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณชอบงานที่ต้องทำคนเดียวหรืองานที่ต้องทำงานร่วมกับผู้อื่น?",
+                    options: [
+                        { text: "ชอบทำงานคนเดียว มีสมาธิมากกว่า", value: 1 },
+                        { text: "ชอบทำงานเป็นทีม แบ่งปันความคิดเห็น", value: 5 },
+                        { text: "อยู่ได้ทั้งสองแบบ แต่ก็ต้องมีอิสระในการทำงาน", value: 3 },
+                        { text: "แล้วแต่หัวหน้างาน", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณตัดสินใจจากอะไรเป็นส่วนใหญ่?",
+                    options: [
+                        { text: "ใช้ตรรกะและข้อมูลที่รวบรวมมา", value: 5 },
+                        { text: "ฟังเสียงหัวใจและความรู้สึก", value: 1 },
+                        { text: "ปรึกษาคนรอบข้างและทำตามเสียงส่วนใหญ่", value: 2 },
+                        { text: "ใช้การผสมผสานระหว่างข้อมูลและความรู้สึก", value: 4 }
+                    ]
+                },
+                {
+                    question: "คุณรู้สึกอย่างไรเมื่ออยู่ท่ามกลางคนหมู่มาก?",
+                    options: [
+                        { text: "ตื่นเต้นและมีพลัง", value: 5 },
+                        { text: "รู้สึกเหนื่อยและอยากกลับบ้าน", value: 1 },
+                        { text: "เฉยๆ", value: 3 },
+                        { text: "รู้สึกประหม่าเล็กน้อย", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณชอบเรียนรู้สิ่งใหม่ๆ หรือชอบทำในสิ่งที่คุ้นเคย?",
+                    options: [
+                        { text: "ชอบเรียนรู้สิ่งใหม่ๆ ท้าทายตัวเอง", value: 5 },
+                        { text: "ชอบทำในสิ่งที่ถนัดและคุ้นเคย", value: 1 },
+                        { text: "แล้วแต่ความสนใจ", value: 3 },
+                        { text: "ไม่แน่ใจ", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณแสดงความรักต่อคนอื่นอย่างไร?",
+                    options: [
+                        { text: "แสดงออกทางคำพูดและสัมผัสบ่อยๆ", value: 5 },
+                        { text: "แสดงออกทางการกระทำมากกว่าคำพูด", value: 3 },
+                        { text: "เก็บไว้ในใจและรู้สึกดีกับเขาเงียบๆ", value: 1 },
+                        { text: "ช่วยเหลือและสนับสนุนในเรื่องต่างๆ", value: 4 }
+                    ]
+                },
+                {
+                    question: "คุณใช้เวลาว่างไปกับอะไร?",
+                    options: [
+                        { text: "หากิจกรรมผ่อนคลาย เช่น ดูหนัง ฟังเพลง", value: 3 },
+                        { text: "ออกไปผจญภัยหรือสำรวจสิ่งใหม่ๆ", value: 5 },
+                        { text: "ทำงานอดิเรก เช่น วาดรูป เล่นดนตรี", value: 4 },
+                        { text: "นอนพักผ่อน", value: 1 }
+                    ]
+                },
+                {
+                    question: "คุณรู้สึกอย่างไรเมื่อถูกวิจารณ์?",
+                    options: [
+                        { text: "รับฟังและนำไปปรับปรุงตัวเอง", value: 5 },
+                        { text: "รู้สึกแย่และไม่ชอบให้ใครมาวิจารณ์", value: 1 },
+                        { text: "พยายามทำความเข้าใจเจตนาของผู้พูด", value: 4 },
+                        { text: "ไม่สนใจ", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณชอบอะไรในตัวเพื่อนของคุณ?",
+                    options: [
+                        { text: "ความสนุกสนานและอารมณ์ขัน", value: 5 },
+                        { text: "ความซื่อสัตย์และความน่าเชื่อถือ", value: 3 },
+                        { text: "ความอ่อนโยนและเห็นอกเห็นใจ", value: 4 },
+                        { text: "ความเป็นตัวของตัวเอง", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณชอบการเปลี่ยนแปลงหรือไม่?",
+                    options: [
+                        { text: "ชอบการเปลี่ยนแปลง ชอบความท้าทาย", value: 5 },
+                        { text: "ไม่ชอบการเปลี่ยนแปลงเท่าไหร่", value: 1 },
+                        { text: "ปรับตัวได้", value: 3 },
+                        { text: "แล้วแต่ว่าการเปลี่ยนแปลงนั้นเป็นไปในทางที่ดีหรือไม่", value: 4 }
+                    ]
+                },
+                {
+                    question: "เมื่อคุณโกรธ คุณแสดงออกอย่างไร?",
+                    options: [
+                        { text: "แสดงออกอย่างตรงไปตรงมา", value: 5 },
+                        { text: "เก็บไว้เงียบๆ", value: 1 },
+                        { text: "เดินหนีไปก่อนเพื่อสงบสติอารมณ์", value: 3 },
+                        { text: "พูดกับคนใกล้ชิดเพื่อระบาย", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณชอบเรียนรู้จากประสบการณ์จริงหรือจากทฤษฎี?",
+                    options: [
+                        { text: "ชอบลงมือปฏิบัติและเรียนรู้จากประสบการณ์จริง", value: 5 },
+                        { text: "ชอบเรียนรู้จากหนังสือและทฤษฎี", value: 1 },
+                        { text: "ใช้ทั้งสองอย่าง", value: 4 },
+                        { text: "ชอบให้คนอื่นสอน", value: 2 }
+                    ]
+                },
+                {
+                    question: "คุณเห็นตัวเองในอีก 5 ปีข้างหน้าอย่างไร?",
+                    options: [
+                        { text: "เป็นคนที่ประสบความสำเร็จในอาชีพการงาน", value: 5 },
+                        { text: "เป็นคนที่ใช้ชีวิตอย่างมีความสุขและสงบ", value: 1 },
+                        { text: "เป็นคนที่ได้ทำตามความฝันของตัวเอง", value: 4 },
+                        { text: "เป็นคนที่ได้เดินทางและสำรวจโลกกว้าง", value: 3 }
+                    ]
+                }
+            ];
+
+            const butterflies = [
+                {
+                    name: "ผีเสื้อแสงจันทร์",
+                    description: "อ่อนไหว โรแมนติก มีโลกส่วนตัวสูง",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---41214ea28494c53ec.png",
+                    pros: ["มีความคิดสร้างสรรค์สูง", "อ่อนโยนและเข้าใจผู้อื่น", "มีจินตนาการกว้างไกล"],
+                    cons: ["อาจจะจมอยู่กับความคิดตัวเอง", "อ่อนไหวง่าย", "บางครั้งดูเข้าถึงยาก"],
+                    advice: "การเปิดใจให้คนอื่นเข้ามาในโลกของคุณจะทำให้คุณค้นพบความสุขในแบบที่คาดไม่ถึง"
+                },
+                {
+                    name: "ผีเสื้อสายฟ้า",
+                    description: "ใจร้อน จริงจัง ชอบการแข่งขัน",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---51bdc512f4c5de4eb.png",
+                    pros: ["มุ่งมั่นและมีวินัยสูง", "กล้าตัดสินใจ", "เป็นผู้นำที่ดี"],
+                    cons: ["อาจจะใจร้อนเกินไป", "ไม่ชอบการรอคอย", "อาจจะดูแข็งกระด้างในบางครั้ง"],
+                    advice: "ความสำเร็จไม่ได้วัดแค่ที่ความเร็ว ลองช้าลงอีกนิดและเพลิดเพลินกับทุกๆ ก้าวดูสิ"
+                },
+                {
+                    name: "ผีเสื้อรุ้ง",
+                    description: "ร่าเริง สร้างสีสัน ชอบเข้าสังคม",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---957c5ee8b78c65fe1.png",
+                    pros: ["สร้างบรรยากาศที่ดี", "เป็นมิตรกับทุกคน", "มีทัศนคติที่ดี"],
+                    cons: ["อาจจะอ่อนไหวกับคำวิจารณ์", "ขาดความจริงจังในบางเรื่อง", "อาจจะดูผิวเผินเกินไป"],
+                    advice: "ความสัมพันธ์ที่ลึกซึ้งเริ่มต้นจากการเข้าใจตัวเองก่อน ให้เวลากับตัวเองบ้างนะ"
+                },
+                {
+                    name: "ผีเสื้อปีกดำ",
+                    description: "ขรึม นิ่งลึก มีเสน่ห์ลึกลับ",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---8eaf7129f7e472b74.png",
+                    pros: ["มีความคิดลึกซึ้ง", "มีเสน่ห์ดึงดูดใจ", "ซื่อสัตย์และเชื่อถือได้"],
+                    cons: ["อาจจะเก็บความรู้สึกมากเกินไป", "เข้าถึงยาก", "ดูเคร่งขรึมและไม่ยิ้ม"],
+                    advice: "การเปิดใจระบายความรู้สึกกับคนที่คุณไว้ใจจะช่วยปลดล็อกศักยภาพที่ซ่อนอยู่"
+                },
+                {
+                    name: "ผีเสื้อทองคำ",
+                    description: "มั่นใจ รักความสำเร็จ นำผู้อื่นได้ดี",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---10ae3798d8562f7e8f.png",
+                    pros: ["มีความเป็นผู้นำ", "มีความทะเยอทะยานสูง", "เป็นแรงบันดาลใจให้คนอื่น"],
+                    cons: ["อาจจะคาดหวังกับคนอื่นมากเกินไป", "รักการแข่งขันจนเกินไป", "เคร่งเครียดกับความสำเร็จ"],
+                    advice: "คุณคือผู้ที่สร้างแรงบันดาลใจให้คนอื่น อย่าลืมดูแลตัวเองและแบ่งปันความสุขให้คนรอบข้าง"
+                },
+                {
+                    name: "ผีเสื้อสายหมอก",
+                    description: "ใจเย็น สงบ มองโลกอย่างมีเหตุผล",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---284942477f0d15f50.png",
+                    pros: ["ใจเย็นและสุขุม", "มีความสามารถในการแก้ปัญหา", "เป็นที่ปรึกษาที่ดี"],
+                    cons: ["บางครั้งก็ดูไร้อารมณ์", "ขาดความตื่นเต้น", "อาจจะคิดมากเกินไป"],
+                    advice: "การเปิดใจรับฟังความคิดเห็นที่แตกต่างจะช่วยให้คุณเติบโตขึ้นอย่างมีคุณภาพ"
+                },
+                {
+                    name: "ผีเสื้อดอกไม้",
+                    description: "อ่อนโยน อบอุ่น รักการช่วยเหลือ",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---6134738918c0badad.png",
+                    pros: ["มีจิตใจดีและเห็นอกเห็นใจผู้อื่น", "สร้างความสุขให้คนรอบข้าง", "เป็นคนน่ารัก"],
+                    cons: ["อาจจะเอาใจคนอื่นมากเกินไป", "ไม่กล้าปฏิเสธ", "อ่อนไหวง่าย"],
+                    advice: "การช่วยเหลือผู้อื่นเป็นสิ่งที่ดี แต่ก็อย่าลืมที่จะดูแลและให้ความสำคัญกับความรู้สึกของตัวเองด้วย"
+                },
+                {
+                    name: "ผีเสื้อไฟ",
+                    description: "มีพลัง รักอิสระ ทำตามใจตัวเอง",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---1f7be889376db3361.png",
+                    pros: ["มีพลังและกระตือรือร้น", "มีความคิดสร้างสรรค์", "ไม่กลัวการแสดงออก"],
+                    cons: ["อาจจะดูเอาแต่ใจ", "ไม่ค่อยชอบทำตามกฎ", "อาจจะพูดจาตรงไปตรงมาจนคนอื่นตกใจ"],
+                    advice: "การเรียนรู้ที่จะควบคุมพลังและแสดงออกอย่างมีสติจะทำให้คุณแข็งแกร่งขึ้น"
+                },
+                {
+                    name: "ผีเสื้อลมเหนือ",
+                    description: "ฉลาด แปลกใหม่ ชอบคิดสร้างสรรค์",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---34f012d02c4cb9402.png",
+                    pros: ["มีความคิดที่ล้ำหน้า", "แก้ปัญหาได้อย่างชาญฉลาด", "มีไหวพริบปฏิภาณ"],
+                    cons: ["อาจจะดูแปลกแยกจากคนอื่น", "ไม่ชอบทำตามคนอื่น", "อาจจะดูเย็นชาและเข้าถึงยาก"],
+                    advice: "การนำความคิดที่ยอดเยี่ยมของคุณมาปรับใช้กับความเป็นจริงจะทำให้คุณประสบความสำเร็จ"
+                },
+                {
+                    name: "ผีเสื้อมรกต",
+                    description: "สมดุล สุขุม เข้าใจคนรอบข้าง",
+                    img: "https://s.imgz.io/2025/09/21/Untitled-design---758dbd9ace3438b4f.png",
+                    pros: ["มีความสมดุลในทุกด้าน", "เป็นที่พึ่งพาได้", "เข้าใจผู้อื่นอย่างลึกซึ้ง"],
+                    cons: ["อาจจะดูไม่มีจุดยืน", "ไม่กล้าแสดงออก", "ขาดความกระตือรือร้น"],
+                    advice: "คุณคือคนที่สร้างสมดุลให้กับทุกสิ่ง ลองนำความสุขุมและเข้าใจผู้อื่นมาใช้กับตัวเองดูบ้าง"
+                }
+            ];
+
+            const renderQuestion = () => {
+                if (currentQuestionIndex < questions.length) {
+                    const q = questions[currentQuestionIndex];
+                    currentQuestionSpan.textContent = currentQuestionIndex + 1;
+                    progressBar.style.width = `${((currentQuestionIndex) / questions.length) * 100}%`;
+                    questionText.textContent = q.question;
+                    optionsContainer.innerHTML = '';
+                    q.options.forEach((option, index) => {
+                        const button = document.createElement('button');
+                        button.className = 'option-button';
+                        button.textContent = option.text;
+                        button.onclick = () => {
+                            if (selectedOption) {
+                                selectedOption.classList.remove('selected');
+                            }
+                            button.classList.add('selected');
+                            selectedOption = button;
+                            selectedOption.value = option.value;
+                            nextButton.classList.remove('hidden');
+                        };
+                        optionsContainer.appendChild(button);
+                    });
+                } else {
+                    showResult();
+                }
+            };
+
+            const showResult = () => {
+                const totalScore = Math.min(Math.max(score, 20), 100);
+                const butterflyIndex = Math.floor(Math.random() * butterflies.length);
+                const resultButterfly = butterflies[butterflyIndex];
+
+                const resultImg = document.getElementById('result-butterfly-img');
+                const resultTitle = document.getElementById('result-title');
+                const resultDesc = document.getElementById('result-description');
+                const resultPros = document.getElementById('result-pros');
+                const resultCons = document.getElementById('result-cons');
+                const resultAdvice = document.getElementById('result-advice');
+
+                resultImg.src = resultButterfly.img;
+                resultImg.onload = () => {}; // No-op on success
+                resultImg.onerror = () => handleImageError(resultImg);
+                resultTitle.textContent = resultButterfly.name;
+                resultDesc.textContent = resultButterfly.description;
+
+                resultPros.innerHTML = '';
+                resultButterfly.pros.forEach(item => {
+                    const li = document.createElement('li');
+                    li.textContent = item;
+                    resultPros.appendChild(li);
+                });
+
+                resultCons.innerHTML = '';
+                resultButterfly.cons.forEach(item => {
+                    const li = document.createElement('li');
+                    li.textContent = item;
+                    resultCons.appendChild(li);
+                });
+
+                resultAdvice.textContent = resultButterfly.advice;
+
+                quizPage.classList.add('hidden');
+                resultPage.classList.remove('hidden');
+            };
+
+            startButton.onclick = () => {
+                startPage.classList.add('hidden');
+                quizPage.classList.remove('hidden');
+                renderQuestion();
+            };
+
+            nextButton.onclick = () => {
+                if (selectedOption) {
+                    score += parseInt(selectedOption.value);
+                    selectedOption = null;
+                    nextButton.classList.add('hidden');
+                    currentQuestionIndex++;
+                    renderQuestion();
+                }
+            };
+        });
+    </script>
+</body>
+</html>
+
